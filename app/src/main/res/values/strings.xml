@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">AnnivÉquipe</string>
+    <string name="nav_dashboard">Accueil</string>
+    <string name="nav_contributions">Cotisations</string>
+    <string name="nav_agents">Équipe</string>
+    <string name="nav_reminders">Rappels</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="notif_channel_cotisations_name">Cotisations J-7</string>
+    <string name="notif_channel_cotisations_desc">Rappels automatiques une semaine avant chaque anniversaire pour ouvrir et collecter les cotisations.</string>
+    <string name="notif_channel_birthday_name">Anniversaires du jour</string>
+    <string name="notif_channel_birthday_desc">Alertes le jour de l\'anniversaire d\'un agent de l\'entreprise.</string>
+</resources>

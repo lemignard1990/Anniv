@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCurrency(currency) {
+      return currency is string && currency in ['€', 'FCFA', '$', 'CHF'];
+    }
+
+    function isAtLeast25(day, month, year) {
+      let nowDate = request.time.date();
+      return (nowDate.year() - year) > 25 ||
+             ((nowDate.year() - year) == 25 && (
+               month < nowDate.month() ||
+               (month == nowDate.month() && day <= nowDate.day())
+             ));
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidWorkspaceSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 80 &&
+             data.organizerBirthDay is int && data.organizerBirthDay >= 1 && data.organizerBirthDay <= 31 &&
+             data.organizerBirthMonth is int && data.organizerBirthMonth >= 1 && data.organizerBirthMonth <= 12 &&
+             data.organizerBirthYear is int && data.organizerBirthYear >= 1900 && data.organizerBirthYear <= 2020 &&
+             isAtLeast25(data.organizerBirthDay, data.organizerBirthMonth, data.organizerBirthYear) &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 80 &&
+             data.defaultContributionAmount is number && data.defaultContributionAmount >= 0 && data.defaultContributionAmount <= 1000000 &&
+             isValidCurrency(data.currency) &&
+             data.reminderDaysBefore is int && data.reminderDaysBefore >= 1 && data.reminderDaysBefore <= 30 &&
+             data.notificationsEnabled is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAgent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+             data.role is string && data.role.size() <= 60 &&
+             data.birthDay is int && data.birthDay >= 1 && data.birthDay <= 31 &&
+             data.birthMonth is int && data.birthMonth >= 1 && data.birthMonth <= 12 &&
+             (!('birthYear' in data) || data.birthYear == null || (data.birthYear is int && data.birthYear >= 1920 && data.birthYear <= 2020)) &&
+             data.giftIdeas is string && data.giftIdeas.size() <= 200 &&
+             data.avatarColorIndex is int && data.avatarColorIndex >= 0 && data.avatarColorIndex <= 7 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBirthdayEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.agentId) &&
+             data.agentName is string && data.agentName.size() >= 2 && data.agentName.size() <= 80 &&
+             data.agentDepartment is string && data.agentDepartment.size() >= 1 && data.agentDepartment.size() <= 60 &&
+             data.celebrationYear is int && data.celebrationYear >= 2024 && data.celebrationYear <= 2100 &&
+             data.birthDay is int && data.birthDay >= 1 && data.birthDay <= 31 &&
+             data.birthMonth is int && data.birthMonth >= 1 && data.birthMonth <= 12 &&
+             data.imposedAmountPerAgent is number && data.imposedAmountPerAgent >= 0 && data.imposedAmountPerAgent <= 1000000 &&
+             isValidCurrency(data.currency) &&
+             data.giftTitle is string && data.giftTitle.size() <= 100 &&
+             data.partyDetails is string && data.partyDetails.size() <= 200 &&
+             data.status is string && data.status in ['UPCOMING', 'COLLECTING', 'READY', 'CELEBRATED'] &&
+             data.paidCount is int && data.paidCount >= 0 && data.paidCount <= 10000 &&
+             data.totalContributors is int && data.totalContributors >= 0 && data.totalContributors <= 10000 &&
+             data.collectedAmount is number && data.collectedAmount >= 0 && data.collectedAmount <= 1000000000 &&
+             data.targetAmount is number && data.targetAmount >= 0 && data.targetAmount <= 1000000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidContribution(data, userId, eventId, contributorAgentId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.eventId) && data.eventId == eventId &&
+             isValidId(data.contributorAgentId) && data.contributorAgentId == contributorAgentId &&
+             data.contributorName is string && data.contributorName.size() >= 2 && data.contributorName.size() <= 80 &&
+             data.contributorDepartment is string && data.contributorDepartment.size() >= 1 && data.contributorDepartment.size() <= 60 &&
+             data.amountImposed is number && data.amountImposed >= 0 && data.amountImposed <= 1000000 &&
+             data.paid is bool &&
+             data.paymentMethod is string && data.paymentMethod in ['', 'Espèces', 'Virement', 'Mobile Money', 'Carte'] &&
+             data.note is string && data.note.size() <= 150 &&
+             (!('paidAt' in data) || data.paidAt == null || (data.paidAt is timestamp && data.paidAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- USER WORKSPACE COLLECTIONS ---
+    match /users/{userId} {
+
+      // 1. Workspace Settings
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         settingId == 'general' &&
+                         incoming().keys().hasAll([
+                           'userId', 'organizerName', 'organizerBirthDay', 'organizerBirthMonth',
+                           'organizerBirthYear', 'companyName', 'defaultContributionAmount', 'currency',
+                           'reminderDaysBefore', 'notificationsEnabled', 'reminderHour', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'organizerName', 'organizerBirthDay', 'organizerBirthMonth',
+                           'organizerBirthYear', 'companyName', 'defaultContributionAmount', 'currency',
+                           'reminderDaysBefore', 'notificationsEnabled', 'reminderHour', 'updatedAt'
+                         ]) &&
+                         isValidWorkspaceSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         settingId == 'general' &&
+                         incoming().userId == existing().userId &&
+                         isValidWorkspaceSettings(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'organizerName', 'organizerBirthDay', 'organizerBirthMonth', 'organizerBirthYear',
+                           'companyName', 'defaultContributionAmount', 'currency',
+                           'reminderDaysBefore', 'notificationsEnabled', 'reminderHour', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      // 2. Registered Company Agents
+      match /agents/{agentId} {
+        allow get: if isOwner(userId) && isValidId(agentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(agentId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'fullName', 'department', 'role', 'birthDay', 'birthMonth',
+                           'giftIdeas', 'avatarColorIndex', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'fullName', 'department', 'role', 'birthDay', 'birthMonth',
+                           'birthYear', 'giftIdeas', 'avatarColorIndex', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAgent(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(agentId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAgent(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'department', 'role', 'birthDay', 'birthMonth',
+                           'birthYear', 'giftIdeas', 'avatarColorIndex', 'active', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(agentId);
+      }
+
+      // 3. Birthday Celebration & Contribution Campaigns
+      match /birthdayEvents/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(eventId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'agentId', 'agentName', 'agentDepartment', 'celebrationYear',
+                           'birthDay', 'birthMonth', 'imposedAmountPerAgent', 'currency',
+                           'giftTitle', 'partyDetails', 'status', 'paidCount', 'totalContributors',
+                           'collectedAmount', 'targetAmount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'agentId', 'agentName', 'agentDepartment', 'celebrationYear',
+                           'birthDay', 'birthMonth', 'imposedAmountPerAgent', 'currency',
+                           'giftTitle', 'partyDetails', 'status', 'paidCount', 'totalContributors',
+                           'collectedAmount', 'targetAmount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBirthdayEvent(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/agents/$(incoming().agentId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(eventId) &&
+                         existing().status != 'CELEBRATED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().agentId == existing().agentId &&
+                         incoming().celebrationYear == existing().celebrationYear &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidBirthdayEvent(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'agentName', 'agentDepartment', 'imposedAmountPerAgent', 'currency',
+                           'giftTitle', 'partyDetails', 'status', 'paidCount', 'totalContributors',
+                           'collectedAmount', 'targetAmount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(eventId);
+
+        // 4. Individual Agent Contributions (Subcollection)
+        match /contributions/{contributorAgentId} {
+          allow get: if isOwner(userId) && isValidId(eventId) && isValidId(contributorAgentId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(contributorAgentId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'eventId', 'contributorAgentId', 'contributorName',
+                             'contributorDepartment', 'amountImposed', 'paid', 'paymentMethod',
+                             'note', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'eventId', 'contributorAgentId', 'contributorName',
+                             'contributorDepartment', 'amountImposed', 'paid', 'paymentMethod',
+                             'note', 'paidAt', 'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidContribution(incoming(), userId, eventId, contributorAgentId) &&
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/birthdayEvents/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(contributorAgentId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().contributorAgentId == existing().contributorAgentId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidContribution(incoming(), userId, eventId, contributorAgentId) &&
+                           get(/databases/$(database)/documents/users/$(userId)/birthdayEvents/$(eventId)).data.status != 'CELEBRATED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'contributorName', 'contributorDepartment', 'amountImposed',
+                             'paid', 'paymentMethod', 'note', 'paidAt', 'updatedAt'
+                           ]);
+
+          allow delete: if isOwner(userId) && isValidId(eventId) && isValidId(contributorAgentId);
+        }
+      }
+    }
+  }
+}

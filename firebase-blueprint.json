@@ -1,0 +1,338 @@
+{
+  "entities": {
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Configuration de l'entreprise, montant de cotisation imposé par défaut et préférences de rappel.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de l'organisateur propriétaire."
+        },
+        "organizerName": {
+          "type": "string",
+          "description": "Nom complet de l'organisateur du compte."
+        },
+        "organizerBirthDay": {
+          "type": "integer",
+          "description": "Jour de naissance de l'organisateur (1 à 31)."
+        },
+        "organizerBirthMonth": {
+          "type": "integer",
+          "description": "Mois de naissance de l'organisateur (1 à 12)."
+        },
+        "organizerBirthYear": {
+          "type": "integer",
+          "description": "Année de naissance de l'organisateur (âge minimum 25 ans)."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Nom de l'entreprise ou de l'équipe."
+        },
+        "defaultContributionAmount": {
+          "type": "number",
+          "description": "Montant imposé par défaut à chaque agent lors de l'ouverture d'une cotisation."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["€", "FCFA", "$", "CHF"],
+          "description": "Devise utilisée pour les cotisations."
+        },
+        "reminderDaysBefore": {
+          "type": "integer",
+          "description": "Nombre de jours avant l'anniversaire pour déclencher le rappel et ouvrir la cotisation (7 par défaut)."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Indique si les notifications de rappel locales sont activées."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Heure quotidienne souhaitée pour les rappels (0 à 23)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "organizerName",
+        "organizerBirthDay",
+        "organizerBirthMonth",
+        "organizerBirthYear",
+        "companyName",
+        "defaultContributionAmount",
+        "currency",
+        "reminderDaysBefore",
+        "notificationsEnabled",
+        "reminderHour",
+        "updatedAt"
+      ]
+    },
+    "Agent": {
+      "title": "Agent",
+      "description": "Collaborateur enregistré dans l'entreprise avec sa date d'anniversaire.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de l'organisateur propriétaire."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nom complet de l'agent."
+        },
+        "department": {
+          "type": "string",
+          "description": "Service ou département de l'agent."
+        },
+        "role": {
+          "type": "string",
+          "description": "Poste ou fonction dans l'entreprise."
+        },
+        "birthDay": {
+          "type": "integer",
+          "description": "Jour de naissance (1 à 31)."
+        },
+        "birthMonth": {
+          "type": "integer",
+          "description": "Mois de naissance (1 à 12)."
+        },
+        "birthYear": {
+          "type": "integer",
+          "description": "Année de naissance optionnelle."
+        },
+        "giftIdeas": {
+          "type": "string",
+          "description": "Préférences ou idées de cadeaux."
+        },
+        "avatarColorIndex": {
+          "type": "integer",
+          "description": "Index de couleur d'avatar (0 à 7)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indique si l'agent participe aux cotisations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "department",
+        "role",
+        "birthDay",
+        "birthMonth",
+        "giftIdeas",
+        "avatarColorIndex",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BirthdayEvent": {
+      "title": "BirthdayEvent",
+      "description": "Campagne de fête d'anniversaire et de cotisation pour un agent sur une année donnée.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de l'organisateur propriétaire."
+        },
+        "agentId": {
+          "type": "string",
+          "description": "Identifiant de l'agent fêté."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "Nom de l'agent fêté."
+        },
+        "agentDepartment": {
+          "type": "string",
+          "description": "Département de l'agent fêté."
+        },
+        "celebrationYear": {
+          "type": "integer",
+          "description": "Année de l'anniversaire célébré."
+        },
+        "birthDay": {
+          "type": "integer",
+          "description": "Jour d'anniversaire (1 à 31)."
+        },
+        "birthMonth": {
+          "type": "integer",
+          "description": "Mois d'anniversaire (1 à 12)."
+        },
+        "imposedAmountPerAgent": {
+          "type": "number",
+          "description": "Montant imposé par agent cotisant."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["€", "FCFA", "$", "CHF"],
+          "description": "Devise de la campagne."
+        },
+        "giftTitle": {
+          "type": "string",
+          "description": "Cadeau prévu pour l'agent."
+        },
+        "partyDetails": {
+          "type": "string",
+          "description": "Détails d'organisation de la fête (lieu, heure)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["UPCOMING", "COLLECTING", "READY", "CELEBRATED"],
+          "description": "Statut de la campagne."
+        },
+        "paidCount": {
+          "type": "integer",
+          "description": "Nombre d'agents ayant déjà cotisé."
+        },
+        "totalContributors": {
+          "type": "integer",
+          "description": "Nombre total d'agents sollicités."
+        },
+        "collectedAmount": {
+          "type": "number",
+          "description": "Montant total déjà collecté."
+        },
+        "targetAmount": {
+          "type": "number",
+          "description": "Montant total attendu."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": [
+        "userId",
+        "agentId",
+        "agentName",
+        "agentDepartment",
+        "celebrationYear",
+        "birthDay",
+        "birthMonth",
+        "imposedAmountPerAgent",
+        "currency",
+        "giftTitle",
+        "partyDetails",
+        "status",
+        "paidCount",
+        "totalContributors",
+        "collectedAmount",
+        "targetAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentContribution": {
+      "title": "AgentContribution",
+      "description": "Cotisation individuelle imposée à un agent pour un événement d'anniversaire.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID de l'organisateur propriétaire (dénormalisé)."
+        },
+        "eventId": {
+          "type": "string",
+          "description": "Identifiant de l'événement parent."
+        },
+        "contributorAgentId": {
+          "type": "string",
+          "description": "Identifiant de l'agent cotisant."
+        },
+        "contributorName": {
+          "type": "string",
+          "description": "Nom complet de l'agent cotisant."
+        },
+        "contributorDepartment": {
+          "type": "string",
+          "description": "Département de l'agent cotisant."
+        },
+        "amountImposed": {
+          "type": "number",
+          "description": "Montant imposé à cet agent."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Indique si l'agent a réglé sa cotisation."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["", "Espèces", "Virement", "Mobile Money", "Carte"],
+          "description": "Moyen de paiement utilisé."
+        },
+        "note": {
+          "type": "string",
+          "description": "Commentaire éventuel."
+        },
+        "paidAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage optionnel du règlement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de mise à jour."
+        }
+      },
+      "required": [
+        "userId",
+        "eventId",
+        "contributorAgentId",
+        "contributorName",
+        "contributorDepartment",
+        "amountImposed",
+        "paid",
+        "paymentMethod",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Paramètres généraux de l'espace entreprise de l'utilisateur."
+    },
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/Agent" },
+      "description": "Annuaire des agents enregistrés avec leurs dates d'anniversaire."
+    },
+    "/users/{userId}/birthdayEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/BirthdayEvent" },
+      "description": "Campagnes d'anniversaire et suivi global des cotisations."
+    },
+    "/users/{userId}/birthdayEvents/{eventId}/contributions/{contributorAgentId}": {
+      "schema": { "$ref": "#/entities/AgentContribution" },
+      "description": "Détail des cotisations imposées par agent pour un événement donné."
+    }
+  }
+}

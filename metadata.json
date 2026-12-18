@@ -1,0 +1,6 @@
+{
+  "name": "AnnivÉquipe",
+  "description": "Gestionnaire de fêtes d'anniversaire en entreprise avec rappels J-7, notifications et suivi des cotisations cadeaux pour les agents.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
